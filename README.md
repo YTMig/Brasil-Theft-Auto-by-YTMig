@@ -1,17 +1,50 @@
 # Rolê Brasil
-## GitHub Pages
-1. Extraia o zip e envie o conteúdo (com `index.html` na raiz) para um repositório.
-2. Settings → Pages → Deploy from a branch → `main` / `(root)`.
 
-Para testar no computador: `python -m http.server` e abra http://localhost:8000 (abrir o arquivo direto não funciona).
+**Rolê Brasil** foi um projeto de direção inspirado em cidades brasileiras, com ambientes urbanos, diferentes veículos e controles adaptados para teclado, celular e controle.
 
-## Controles
-WASD/setas: dirigir | Espaço: freio de mão | F: buzina | Z/C: setas | X: pisca-alerta | L: faróis | V: câmera | 1–9: carros | P/Esc: pausa e mapa
+> Este repositório está mantido como um arquivo histórico. Os arquivos de implementação não estão mais disponíveis neste projeto.
 
-As texturas são geradas em Canvas durante a execução.
+## Sobre o projeto
 
-## Controle (gamepad)
-RT acelera, LT freia/ré, analógico vira, A freio de mão, B buzina, X faróis, Y câmera, LB/RB setas, cima pisca-alerta, direita troca carro, Start pausa. No menu inicial: A = SP, B = RJ.
+- Duas cidades jogáveis: São Paulo e Rio de Janeiro
+- Visualização em três dimensões com Three.js
+- Vários carros selecionáveis
+- Trânsito urbano e mapa para criação de rotas
+- Dia, pôr do sol e noite
+- Faróis, setas, pisca-alerta e buzina
+- Controles por teclado, gamepad e tela sensível ao toque
+
+## Controles do teclado
+
+| Ação | Tecla |
+| --- | --- |
+| Acelerar | `W` ou `↑` |
+| Frear/reverso | `S` ou `↓` |
+| Virar | `A` / `D` ou `←` / `→` |
+| Freio de mão | `Espaço` |
+| Buzina | `F` |
+| Setas | `Z` e `C` |
+| Pisca-alerta | `X` |
+| Faróis | `L` |
+| Trocar câmera | `V` |
+| Selecionar carro | `1` a `9` |
+| Pausar ou abrir o mapa | `P` ou `Esc` |
+
+## Controle
+
+- **RT:** acelerar
+- **LT:** frear ou dar ré
+- **Analógico esquerdo:** virar
+- **A:** freio de mão
+- **B:** buzina
+- **X:** faróis
+- **Y:** trocar câmera
+- **LB / RB:** setas
+- **Cima:** pisca-alerta
+- **Direita:** trocar carro
+- **Start:** pausar
+- **Menu inicial:** `A` escolhe São Paulo; `B` escolhe Rio de Janeiro
 
 ## Celular
-Botões na tela aparecem automaticamente.
+
+Os controles aparecem automaticamente em telas sensíveis ao toque, com botões para direção, aceleração, frenagem, câmeras e outras funções.
