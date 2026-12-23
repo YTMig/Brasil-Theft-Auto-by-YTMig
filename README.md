@@ -1,6 +1,6 @@
-# Rolê Brasil
+# Brazil Theft Auto by YTMig
 
-**Rolê Brasil** foi um projeto de direção inspirado em cidades brasileiras, com ambientes urbanos, diferentes veículos e controles adaptados para teclado, celular e controle.
+**Brazil Theft Auto** foi um projeto de direção inspirado em cidades brasileiras, com ambientes urbanos, diferentes veículos e controles adaptados para teclado, celular e controle.
 
 > Este repositório está mantido como um arquivo histórico. Os arquivos de implementação não estão mais disponíveis neste projeto.
 
