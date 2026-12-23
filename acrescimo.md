@@ -89,3 +89,36 @@ Todos os veículos dirigíveis possuem geometria interna renderizada:
   - Colisão violenta contra outro veículo (`relV > 8,5 m/s`)
   - Batida forte contra estrutura (`> 11 m/s`)
 - Pequenas batidas, manobras e condução normal fora do alcance da viatura permitem um roleplay fluido sem acionamento indevido.
+
+---
+
+## 6. Refinamento de Controles, Personagem 3D, Interior e Partículas
+
+### Mapeamento de Controles Corrigido (sem conflitos)
+| Tecla | Ação |
+| --- | --- |
+| **`Z`** | Seta Esquerda |
+| **`C`** | **Apenas** Seta Direita (desvinculada da câmera) |
+| **`X`** | Pisca-alerta |
+| **`V`** | Trocar câmera (Perseguição, Capô, Primeira Pessoa/Cockpit, Fixa) |
+| **`B`** | Segurar para olhar para trás |
+| **`F`** | Sair / entrar em veículos e interação geral |
+
+### Spawn Inicial Obrigatório
+- Ao iniciar o jogo após o menu, o jogador sempre começa dirigindo o **Fiat Uno Mille EP 1996 azul-claro com a escada de alumínio no teto** (`SV.car = 0`, `SV.col = 0`).
+
+### Personagem 3D Articulado em 3ª Pessoa
+- Ao pressionar **`F`** para sair do carro, um personagem *low-poly/blocky* procedural articulado é renderizado com **tronco/cabeça (`Mesh 23`)**, **braços (`Mesh 24`)** e **pernas (`Mesh 25`)** em slots pré-alocados (`46..50`).
+- **Câmera em 3ª pessoa** orbitando o personagem (controlada pelo mouse com botão direito).
+- Animações procedurais: **caminhada** (braços e pernas alternando) e **idle** (respiração suave no tronco).
+- Cápsula de colisão impede atravessar prédios, muros, postes ou outros carros.
+
+### Interior, Painel e Vidros
+- **Câmera Cockpit** ajustada na altura dos olhos para mostrar simultaneamente a rua, o volante animado e o painel.
+- **Painel procedural com glow LED** (`m = 11`): marcadores brilham mais intensamente durante aceleração e dentro dos túneis.
+- **Vidros com sujeira e reflexo procedural** (`m = 7`): efeito sutil de poeira e reflexo Fresnel visto de dentro para fora.
+
+### Suspensão e Pool de Fumaça de Pneu (Zero GC)
+- **Suspensão limitada** (`cPit`/`cRol`): o carro mergulha em freadas bruscas e inclina em curvas sem capotar facilmente, enquanto as rodas acompanham o relevo via `hgt(x, z)`.
+- **Pool fixo pré-alocado (`MAX_SMOKE = 24`, slots `52..75`)**: partículas de fumaça de pneu (`Mesh 26`, `m = 14`) são reativadas e reutilizadas na derrapagem/freio de mão sem nenhuma alocação por quadro.
+

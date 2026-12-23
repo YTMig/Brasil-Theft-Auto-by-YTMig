@@ -40,12 +40,12 @@ pre{font:13px/1.55 "Consolas","Courier New",monospace;margin:0 0 14px;color:#dce
 S / ↓  freia e dá ré          Analógico esquerdo dirige/vira
 A D / ← →  vira (Shift corre) A freio de mão, B sair/entrar
 Espaço  freio de mão          Y câmera (segurar = sair/entrar)
-F  sair / entrar no carro     X interage, Voltar devolve à rua
-C / Q  câmera (incl. Cockpit) D-pad: cima celular, esq/dir setas
-Z / B  setas   X  pisca       RB olha para trás, Start menu
+F  sair / entrar / interagir  X interage, Voltar devolve à rua
+V  trocar câmera (Cockpit)    D-pad: cima celular, esq/dir setas
+Z  seta esq. · C  seta dir.   RB olha para trás, Start menu
+X  pisca-alerta               B  (segurar) olhar para trás
 P  celular (Garagem Expressa) E interagir   R devolver à rua
-V  (segurar) olhar p/ trás    Botão direito gira câmera
-M  som   H  FPS   1–6 poses</pre>
+M  som   H  FPS   1–6 poses   Botão direito gira câmera</pre>
 <button id="go">Começar</button><div id="res"></div>
 </div>
 <script type="module">
@@ -478,11 +478,32 @@ for(const d of DIM)for(const e of[1,-1]){
   end();
 }
 
-/* ===== MESH 23: CORPO DO JOGADOR A PÉ (para sombra / presença) ===== */
+/* ===== MESH 23: PERSONAGEM A PÉ — TRONCO E CABEÇA ===== */
 {
-  box(0,.42,0,.18,.84,.16,[.08,.16,.28],0);
-  box(0,1.08,0,.44,.52,.24,[.78,.82,.86],0);
-  box(0,1.52,0,.24,.26,.24,[.78,.58,.42],0);
+  box(0,1.08,0,.44,.52,.24,[.16,.44,.72],0); /* jaqueta azul */
+  box(0,.78,0,.42,.12,.23,[.12,.14,.18],0);  /* cinto */
+  box(0,1.48,0,.24,.26,.24,[.82,.62,.46],0); /* cabeça */
+  box(0,1.60,0,.26,.09,.26,[.14,.1,.07],0);  /* cabelo */
+  box(-.055,1.5,.12,.04,.03,.02,[.04,.04,.04],0);
+  box(.055,1.5,.12,.04,.03,.02,[.04,.04,.04],0);
+  end();
+}
+/* ===== MESH 24: PERSONAGEM A PÉ — BRAÇO (pivô no ombro) ===== */
+{
+  box(0,-.14,0,.14,.28,.14,[.16,.44,.72],0);
+  box(0,-.36,0,.12,.18,.12,[.82,.62,.46],0);
+  end();
+}
+/* ===== MESH 25: PERSONAGEM A PÉ — PERNA (pivô no quadril) ===== */
+{
+  box(0,-.30,0,.16,.58,.16,[.11,.19,.32],0); /* calça jeans */
+  box(0,-.62,.04,.16,.11,.24,[.18,.18,.2],0); /* tênis */
+  end();
+}
+/* ===== MESH 26: PARTÍCULA DE FUMAÇA DE PNEU ===== */
+{
+  box(0,0,0,.55,.45,.55,[.78,.78,.8],14);
+  box(.18,.12,.1,.35,.32,.35,[.85,.85,.87],14);
   end();
 }
 
@@ -574,7 +595,8 @@ fn m0(x:f32)->i32{return i32(x+.5);}
   if(m==5){col+=c*(.35+o.p.x*5.);}
   let lz=sin(f.cam.w*12.);
   if(m==10){col=c*select(.2,6.,(c.r>c.b)==(lz>0.));}
-  if(m==11){col=c*3.;}
+  if(m==11){let glow=select(3.0,3.2+o.p.x*3.5,o.p.x>0.01);col=c*glow;}
+  if(m==14){let sf=.78+.22*no(v.w.xz*6.+f.cam.w);return vec4f(vec3f(.72,.73,.76)*sf,clamp(o.p.x,0.,.55));}
   let pd=v.w-f.pol.xyz;col+=select(vec3f(0,0,1),vec3f(1,0,0),lz>0.)*f.pol.w*(.1+rf)*3./(1.+dot(pd,pd)*.02);
   let bd=v.w-f.bl.xyz;col+=vec3f(1.,.4,.02)*f.bl.w*(.25+rf*2.)/(1.+dot(bd,bd)*.5);
   /* Neblina atmosférica + névoa volumétrica mais densa no mar distante */
@@ -582,7 +604,7 @@ fn m0(x:f32)->i32{return i32(x+.5);}
   let fog=exp(-length(e)*(.0014+seaFog));
   col=mix(sky(normalize(vec3f(d.x,.02,d.z))),col,fog);
   var r=tm(col);
-  if(m==7){r.a=.24+fr*.88;}
+  if(m==7){let dirt=smoothstep(.58,.92,no(v.w.xy*14.+v.w.z*9.))*.14;r=vec4f(mix(r.rgb,vec3f(.42,.38,.32),dirt),clamp(.22+fr*.84+dirt,.22,.92));}
   return r;
 }
 struct S{@builtin(position)c:vec4f,@location(0)u:vec2f};
@@ -614,7 +636,7 @@ const tex=(w,h,format,n,u=16)=>dev.createTexture({size:[w,h],format,sampleCount:
 const smv=tex(2048,2048,'depth32float',1,20);
 
 /* Buffers pré-alocados (zero alocação por quadro!) */
-const MAX_SLOTS=64,MAX_POOL=6;
+const MAX_SLOTS=96,MAX_POOL=6,MAX_SMOKE=24;
 const fb=dev.createBuffer({size:176,usage:72}),ob=dev.createBuffer({size:MAX_SLOTS*256,usage:72});
 const F=new Float32Array(44),O=new Float32Array(MAX_SLOTS*64);
 const b0=dev.createBindGroup({layout:g0,entries:[{binding:0,resource:{buffer:fb}},{binding:1,resource:smv},{binding:2,resource:dev.createSampler({compare:'less',magFilter:'linear',minFilter:'linear'})}]}),
@@ -655,6 +677,17 @@ function steerMatrix(slot,carSlot,sx,sy,sz,ang){
   tmpB[12]=sx;  tmpB[13]=sy;    tmpB[14]=sz;    tmpB[15]=1;
   mul(O,slot*64,tmpA,tmpB);
 }
+/* Pivô de braços e pernas do personagem articulado */
+function limbMatrix(slot,baseSlot,ox,oy,oz,pit){
+  const k=baseSlot*64;
+  for(let i=0;i<16;i++)tmpA[i]=O[k+i];
+  const cp=Math.cos(pit),sp=Math.sin(pit);
+  tmpB[0]=1; tmpB[1]=0;   tmpB[2]=0;   tmpB[3]=0;
+  tmpB[4]=0; tmpB[5]=cp;  tmpB[6]=sp;  tmpB[7]=0;
+  tmpB[8]=0; tmpB[9]=-sp; tmpB[10]=cp; tmpB[11]=0;
+  tmpB[12]=ox; tmpB[13]=oy; tmpB[14]=oz; tmpB[15]=1;
+  mul(O,slot*64,tmpA,tmpB);
+}
 
 /* ===== DADOS E ECONOMIA ===== */
 const CARS=[
@@ -670,14 +703,24 @@ const MS=[['Entrega de escada (60 s, sem bater)',-61,-32,600],['Fuga da blitz',6
 
 let SV={money:18000,owned:[0,1,2],car:0,col:0,done:0};
 try{Object.assign(SV,JSON.parse(localStorage.getItem('uno-rp-v2')))}catch{}
-SV.owned=SV.owned.filter(i=>CARS[i]);if(!SV.owned.length)SV.owned=[0];if(!CARS[SV.car])SV.car=0;
+SV.owned=SV.owned.filter(i=>CARS[i]);if(!SV.owned.length)SV.owned=[0];
+/* Início obrigatório: Uno Mille EP 1996 azul-claro com escada no teto */
+SV.car=0;SV.col=0;
 const save=()=>{try{localStorage.setItem('uno-rp-v2',JSON.stringify(SV))}catch{}};
 
 const C={x:-3,z:0,yaw:0,u:0,v:0,st:0,spin:0,roll:0,rv:0,pit:0,pv:0,gear:1,rpm:900,slip:0,br:0,gas:0};
-const PLR={x:-3,z:0,yaw:0,bob:0,speed:0}; /* jogador a pé */
+const PLR={x:-3,z:0,yaw:0,bob:0,speed:0,idle:0}; /* jogador a pé */
 let onFoot=false,cam=0,pose=0,back=false,playing=false,lastCamYaw=0;
 const Q={x:3,z:110,yaw:3.14,spin:0}; /* viatura policial */
 const POLICE_VISION=75; /* raio de visão da polícia alinhado ao minimapa */
+
+/* Pool pré-alocado de partículas de fumaça de pneu (zero GC) */
+const SMOKE=Array.from({length:MAX_SMOKE},()=>({life:0,max:1,x:0,y:-999,z:0,vx:0,vy:0,vz:0,sc:1}));
+let smokeIdx=0;
+function spawnSmoke(x,y,z,vx,vz){
+  const s=SMOKE[smokeIdx];smokeIdx=(smokeIdx+1)%MAX_SMOKE;
+  s.life=s.max=.65+Math.random()*.35;s.x=x;s.y=y;s.z=z;s.vx=vx;s.vy=.85+Math.random()*.55;s.vz=vz;s.sc=.75+Math.random()*.45;
+}
 
 /* Pool pré-alocado de veículos (trânsito + estacionados + spawnados pela garagem) */
 const POOL=[
@@ -911,9 +954,9 @@ addEventListener('blur',()=>keys.clear());
 addEventListener('keydown',e=>{
   const k=e.code;keys.add(k);if(k=='Space'||k.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;
   if(k=='Escape'&&ac)pause(playing);
-  if(k=='KeyQ'||k=='KeyC'){cam=(cam+1)%5;pose=0}
+  if(k=='KeyV'){cam=(cam+1)%5;pose=0}
   if(k=='KeyF'&&playing)toggleVehicle();
-  if(k=='KeyZ')blink(1);if(k=='KeyB')blink(2);if(k=='KeyX')blink(3);
+  if(k=='KeyZ')blink(1);if(k=='KeyC')blink(2);if(k=='KeyX')blink(3);
   if(k=='KeyP'&&playing)phone(tab?'':'inicio');
   if(k=='KeyE'&&playing)use();
   if(k=='KeyR')reset();
@@ -925,13 +968,13 @@ addEventListener('keydown',e=>{
 const down=k=>keys.has(k)?1:0;
 
 /* ===== LOOP PRINCIPAL (ZERO ALOCAÇÃO) ===== */
-let last=0,fc=0,acc=0,cx=-3,cz=-8,shown=-1;
+let last=0,fc=0,acc=0,cx=-3,cz=-8,shown=-1,smokeT=0;
 function frame(now){
   requestAnimationFrame(frame);
   const ms=now-last||16,dt=Math.min(ms/1000,.033);last=now;
   let gas=down('KeyW')|down('ArrowUp'),brk=down('KeyS')|down('ArrowDown');
   let steer=(down('KeyD')|down('ArrowRight'))-(down('KeyA')|down('ArrowLeft'));
-  let hb=down('Space');back=keys.has('KeyV');
+  let hb=down('Space');back=keys.has('KeyB');
   const pads=navigator.getGamepads();const g=pads[0];
   if(g){
     const B=g.buttons,ax=g.axes[0];if(Math.abs(ax)>.12)steer=ax;
@@ -966,20 +1009,23 @@ function draw(t,dt,ms){
   if(pose){
     const k=(pose-1)*3,a=C.yaw+poses[k];ex=C.x+Math.sin(a)*poses[k+1];ez=C.z+Math.cos(a)*poses[k+1];ey=fy+poses[k+2];
   }else if(onFoot){
-    /* Primeira pessoa a pé com leve head-bob ao caminhar */
-    const bob=Math.sin(PLR.bob)*(PLR.speed>.2?.045:0);
-    ex=PLR.x;ez=PLR.z;ey=fy+1.65+bob;
-    const lookYaw=PLR.yaw+orb;
-    tx=ex+Math.sin(lookYaw)*10;tz=ez+Math.cos(lookYaw)*10;ty=ey-.15;
-    lastCamYaw=lookYaw;
+    /* Câmera em 3ª pessoa orbitando o personagem procedural (controlada pelo mouse) */
+    const a=PLR.yaw+orb,dist=back?-3.6:3.8;
+    cx+=(PLR.x-Math.sin(a)*dist-cx)*(back?1:1-Math.exp(-8*dt));
+    cz+=(PLR.z-Math.cos(a)*dist-cz)*(back?1:1-Math.exp(-8*dt));
+    let h=1;while(h>.3&&blocked(PLR.x+(cx-PLR.x)*h,PLR.z+(cz-PLR.z)*h))h-=.06;
+    ex=PLR.x+(cx-PLR.x)*h;ez=PLR.z+(cz-PLR.z)*h;
+    ey=Math.max(fy,hgt(ex,ez))+2.05;
+    tx=PLR.x;tz=PLR.z;ty=fy+1.25;
+    lastCamYaw=a;
   }else if(cam==2&&!back){
-    /* Câmera interna COCKPIT no banco do motorista */
+    /* Câmera interna COCKPIT na altura dos olhos (vê a rua + painel + volante) */
     const d=DIM[SV.car];
     ex=C.x+cy*d[12]+sy*d[14];
     ez=C.z-sy*d[12]+cy*d[14];
-    ey=fy+d[13];
+    ey=fy+d[13]+.03;
     const lookYaw=C.yaw+orb;
-    tx=ex+Math.sin(lookYaw)*14;tz=ez+Math.cos(lookYaw)*14;ty=ey-.4;
+    tx=ex+Math.sin(lookYaw)*14;tz=ez+Math.cos(lookYaw)*14;ty=ey-.75;
     fov=1.08;lastCamYaw=lookYaw;
   }else if(cam==3&&!back){
     /* Capô */
@@ -1014,19 +1060,53 @@ function draw(t,dt,ms){
   F[43]=!onFoot&&piscando&&!pose?(sinal==3?.8:1.4):0;
   F[36]=Q.x;F[37]=hgt(Q.x,Q.z)+1.8;F[38]=Q.z;F[39]=stars?1:0;
 
+  /* Atualização do pool pré-alocado de fumaça de pneu */
+  if(!onFoot&&C.slip>.25){
+    smokeT-=dt;
+    if(smokeT<=0){
+      smokeT=.045;
+      for(const s of[-1,1]){
+        const rx=C.x+cy*s*d[1]-sy*d[2],rz=C.z-sy*s*d[1]-cy*d[2];
+        spawnSmoke(rx,hgt(rx,rz)+.25,rz,(Math.random()-.5)*.8,(Math.random()-.5)*.8);
+      }
+    }
+  }
+  for(let i=0;i<MAX_SMOKE;i++){
+    const s=SMOKE[i],slot=52+i;
+    if(s.life>0){
+      s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;
+      const frac=Math.max(0,s.life/s.max),sc=s.sc*(1+(1-frac)*1.4);
+      model(slot,s.x,s.y,s.z,0,0,0);
+      const k=slot*64;for(let n=0;n<11;n++)O[k+n]*=sc;
+      O[k+16]=frac*.42;
+    }else{model(slot,0,-999,0,0,0,0);O[slot*64+16]=0;}
+  }
+
   model(0,0,0,0,0,0,0);
   if(onFoot){
     model(1,0,-999,0,0,0,0);
     for(let i=2;i<7;i++)model(i,0,-999,0,0,0,0);
-    model(46,PLR.x,fy,PLR.z,PLR.yaw,0,0);
+    /* Animação procedural: caminhada (braços e pernas alternando) ou idle respirando */
+    const moving=PLR.speed>.2;
+    const sw=moving?Math.sin(PLR.bob)*.65:Math.sin(t*2.4)*.04;
+    const breath=moving?Math.abs(Math.sin(PLR.bob))*.035:Math.sin(t*2.6)*.022;
+    model(46,PLR.x,fy+breath,PLR.z,PLR.yaw,0,0);
+    limbMatrix(47,46,-.30,1.26,0,-sw);  /* braço esquerdo */
+    limbMatrix(48,46, .30,1.26,0, sw);  /* braço direito */
+    limbMatrix(49,46,-.12,0.72,0, sw);  /* perna esquerda */
+    limbMatrix(50,46, .12,0.72,0,-sw);  /* perna direita */
   }else{
     const cy0=hgt(C.x,C.z);
-    model(1,C.x,cy0,C.z,C.yaw,pit+C.pit,C.roll);
-    O[64+16]=C.br;O.set(COLS[SV.col],81);
+    /* Suspensão limitada para inclinar/mergulhar sem capotar */
+    const cPit=Math.max(-.12,Math.min(.12,C.pit)),cRol=Math.max(-.14,Math.min(.14,C.roll));
+    model(1,C.x,cy0,C.z,C.yaw,pit+cPit,cRol);
+    const tunDark=inTunnel(C.x,C.z)?1:0;
+    O[64+16]=Math.max(C.br,C.gas*.45+tunDark*.7); /* brilho suave no painel em aceleração/túnel */
+    O.set(COLS[SV.col],81);
     rodas(2,C.x,C.z,C.yaw,C.st,C.spin,d);
     /* Volante animado acompanha fisicamente C.st */
     steerMatrix(6,1,d[9],d[10],d[11],-C.st*4.4);
-    model(46,0,-999,0,0,0,0);
+    for(let i=46;i<51;i++)model(i,0,-999,0,0,0,0);
   }
   O.set(COLS[4],7*64+17);
   actors();
@@ -1037,11 +1117,12 @@ function draw(t,dt,ms){
   ca.resolveTarget=ctx.getCurrentTexture().createView();
   p=enc.beginRenderPass(pass);p.setBindGroup(0,b0);p.setPipeline(main);scene(p);
   p.setPipeline(skyp);p.draw(3);
-  /* Vidros transparentes com reflexos externos (inclusive no COCKPIT de todos os carros!) */
+  /* Vidros transparentes com reflexos e leve sujeira procedural + fumaça de pneu */
   p.setPipeline(glass);
   if(!onFoot)part(p,DIM[SV.car][8],1);
   part(p,DIM[3][8],7);
   for(let i=0;i<MAX_POOL;i++){if(POOL[i].active)part(p,DIM[POOL[i].model][8],16+i*5);}
+  for(let i=0;i<MAX_SMOKE;i++){if(SMOKE[i].life>0)part(p,26,52+i);}
   p.end();
   cmds[0]=enc.finish();dev.queue.submit(cmds);
 
@@ -1064,7 +1145,7 @@ function scene(p){
     part(p,14,6); /* volante animado */
     if(piscando){const k=SETA+SV.car*2;if(sinal&1)part(p,k,1);if(sinal&2)part(p,k+1,1)}
   }else{
-    part(p,23,46);
+    part(p,23,46);part(p,24,47);part(p,24,48);part(p,25,49);part(p,25,50);
   }
   /* Polícia */
   part(p,DIM[3][0],7);part(p,5,7);for(let i=8;i<12;i++)part(p,DIM[3][7],i);
